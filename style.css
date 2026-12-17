@@ -474,3 +474,46 @@ background:#1ebe5d;
 .lb-close { top: 18px; right: 18px; }
 .lb-prev { left: 14px; top: 50%; transform: translateY(-50%); }
 .lb-next { right: 14px; top: 50%; transform: translateY(-50%); }
+
+
+/* ===== GALERI LAYOUT BERTINGKAT (geser kanan-kiri) ===== */
+.slider-container { max-width: 1100px; margin: 0 auto; }
+.gallery {
+    align-items: center;
+    gap: 16px;
+    padding: 40px 6px;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+}
+.gallery .g-col {
+    flex: 0 0 auto;
+    width: 250px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    scroll-snap-align: start;
+}
+.gallery .g-col img {
+    display: block;
+    width: 100%;
+    flex: none;
+    border-radius: 14px;
+    object-fit: cover;
+    box-shadow: 0 8px 22px rgba(0,0,0,.14);
+    user-select: none;
+    -webkit-user-drag: none;
+}
+.gallery .g-col.single img { height: 360px; }
+.gallery .g-col.double img { height: 205px; }
+/* naik-turun supaya terlihat tidak sejajar seperti contoh */
+.gallery .g-col:nth-child(odd)  { margin-top: 36px; }
+.gallery .g-col:nth-child(even) { margin-bottom: 36px; }
+.gallery.dragging { cursor: grabbing; scroll-behavior: auto; scroll-snap-type: none; }
+.gallery.dragging img { pointer-events: none; }
+@media (max-width: 768px) {
+    .gallery .g-col { width: 170px; gap: 10px; }
+    .gallery .g-col.single img { height: 260px; }
+    .gallery .g-col.double img { height: 148px; }
+    .gallery .g-col:nth-child(odd)  { margin-top: 24px; }
+    .gallery .g-col:nth-child(even) { margin-bottom: 24px; }
+}
