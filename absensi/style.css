@@ -1287,3 +1287,16 @@ textarea::placeholder {
     text-decoration: underline;
     cursor: pointer;
 }
+
+/* Peringatan batas izin / sakit di modal counter */
+.counter-izin-warning {
+    margin: 10px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #fff4e5;
+    border: 1px solid #f5b25b;
+    color: #8a4b00;
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+.counter-izin-warning.hidden { display: none; }

@@ -427,6 +427,26 @@ let jamManualTerpilih = null;
 let menitManualTerpilih = null;
 const JAM_PICKER_ITEM_HEIGHT = 40;
 
+// Batas izin / sakit per siswa. Setelah mencapai batas ini, izin/sakit berikutnya otomatis dihitung Hadir.
+const MAKS_IZIN_SAKIT = 2;
+let counterStatusTerpilih = "Hadir";
+let counterSiswaAktif = null;
+
+function isCatatanIzinSakit(catatan) {
+    return /\b(izin|sakit)\b/i.test(String(catatan ?? ""));
+}
+
+// Menghitung berapa kali siswa tercatat izin / sakit (entri Tidak Hadir yang catatannya izin/sakit).
+function hitungIzinSakit(history) {
+    return normalizeRiwayatCatatan(history).filter(
+        (entry) => entry.status === "Tidak Hadir" && isCatatanIzinSakit(entry.catatan)
+    ).length;
+}
+
+function kuotaIzinSakitHabis(siswa) {
+    return !!siswa && hitungIzinSakit(siswa.riwayatCatatan) >= MAKS_IZIN_SAKIT;
+}
+
 // Waktu untuk modal update counter (+/- di tabel rekap)
 let counterWaktuMode = "otomatis";
 let counterJamTerpilih = null;
@@ -1491,10 +1511,18 @@ async function updateCounter(index, tipe, value) {
     let tanggalPayload;
 
     if (value > 0) {
-        const labelStatus = tipe === "hadir" ? "Hadir" : "Tidak Hadir";
-        const inputCatatan = await bukaModalCatatan(`Catatan untuk ${namaSiswa} (${labelStatus})`);
+        const statusAwal = tipe === "hadir" ? "Hadir" : "Tidak Hadir";
+        const inputCatatan = await bukaModalCatatan(`Catatan untuk ${namaSiswa}`, statusAwal, targetSiswa);
         if (inputCatatan === null) return;
-        const catatanKetik = inputCatatan.trim() === "" ? "Update manual via counter" : inputCatatan.trim();
+        let catatanKetik = inputCatatan.trim() === "" ? "Update manual via counter" : inputCatatan.trim();
+
+        // Status mengikuti pilihan di modal. Kalau izin/sakit sudah mencapai batas, otomatis dihitung Hadir.
+        let statusFinal = counterStatusTerpilih === "Tidak Hadir" ? "Tidak Hadir" : "Hadir";
+        if (statusFinal === "Tidak Hadir" && isCatatanIzinSakit(catatanKetik) && kuotaIzinSakitHabis(targetSiswa)) {
+            statusFinal = "Hadir";
+            catatanKetik += ` (otomatis dihitung Hadir: izin/sakit sudah ${MAKS_IZIN_SAKIT}x)`;
+        }
+        tipe = statusFinal === "Hadir" ? "hadir" : "tidakHadir";
 
         // Waktu mengikuti pilihan Otomatis (sekarang) / Manual (tanggal + scroll jam) di modal catatan.
         const waktuTerpilihISO = getWaktuCounterTerpilih().toISOString();
@@ -2267,7 +2295,8 @@ function initModalCatatanSelect() {
         allowEmptyOption: true,
         persist: false,
         render: CATATAN_RENDER,
-        placeholder: "Pilih catatan cepat atau ketik catatan manual..."
+        placeholder: "Pilih catatan cepat atau ketik catatan manual...",
+        onChange: () => evaluasiIzinSakitCounter()
     });
     pasangTombolHapusCatatan(modalCatatanControl);
 
@@ -2302,7 +2331,7 @@ function initModalCatatanSelect() {
 
 // Membuka modal pilih/ketik catatan (dropdown + manual), mengganti prompt() bawaan browser.
 // Mengembalikan Promise<string|null> -> null jika dibatalkan.
-function bukaModalCatatan(judul) {
+function bukaModalCatatan(judul, statusAwal = "Hadir", siswa = null) {
     return new Promise((resolve) => {
         const overlay = $("modalCatatanCounter");
         const titleEl = $("modalCatatanTitle");
@@ -2315,10 +2344,47 @@ function bukaModalCatatan(judul) {
         modalCatatanControl.clear(true);
         resetCounterWaktuInput();
 
+        counterSiswaAktif = siswa;
+        setCounterStatus(statusAwal);
+
         modalCatatanResolve = resolve;
         overlay.classList.remove("hidden");
         setTimeout(() => modalCatatanControl?.focus(), 50);
     });
+}
+
+// Memilih status kehadiran di modal counter (Hadir / Tidak Hadir).
+function setCounterStatus(status) {
+    counterStatusTerpilih = status === "Tidak Hadir" ? "Tidak Hadir" : "Hadir";
+    $("btnCounterStatusHadir")?.classList.toggle("active", counterStatusTerpilih === "Hadir");
+    $("btnCounterStatusTidakHadir")?.classList.toggle("active", counterStatusTerpilih === "Tidak Hadir");
+    evaluasiIzinSakitCounter();
+}
+
+// Jika catatan izin/sakit dan kuota izin/sakit siswa sudah habis (maks. 2),
+// status dipaksa menjadi Hadir dan teks peringatan ditampilkan.
+function evaluasiIzinSakitCounter() {
+    const warningEl = $("counterIzinWarning");
+    if (!warningEl) return;
+
+    const catatan = modalCatatanControl ? (modalCatatanControl.getValue() || "") : "";
+    const perluPeringatan = isCatatanIzinSakit(catatan) && kuotaIzinSakitHabis(counterSiswaAktif);
+
+    if (!perluPeringatan) {
+        warningEl.classList.add("hidden");
+        warningEl.textContent = "";
+        return;
+    }
+
+    if (counterStatusTerpilih !== "Hadir") {
+        counterStatusTerpilih = "Hadir";
+        $("btnCounterStatusHadir")?.classList.add("active");
+        $("btnCounterStatusTidakHadir")?.classList.remove("active");
+    }
+
+    const nama = counterSiswaAktif?.nama || "Siswa ini";
+    warningEl.textContent = `Peringatan: ${nama} sudah izin/sakit ${MAKS_IZIN_SAKIT}x (batas maksimal). Absensi ini otomatis dihitung Hadir.`;
+    warningEl.classList.remove("hidden");
 }
 
 function tutupModalCatatan(hasil) {

@@ -239,6 +239,19 @@
             <select id="modalCatatanSelect" placeholder="Pilih catatan cepat atau ketik catatan manual..."></select>
 
             <div class="waktu-absensi-wrap">
+                <label>Status Kehadiran</label>
+                <div class="waktu-mode-toggle">
+                    <button type="button" class="waktu-mode-btn active" id="btnCounterStatusHadir" onclick="setCounterStatus('Hadir')">
+                        <i class="fa fa-circle-check"></i> Hadir
+                    </button>
+                    <button type="button" class="waktu-mode-btn" id="btnCounterStatusTidakHadir" onclick="setCounterStatus('Tidak Hadir')">
+                        <i class="fa fa-circle-xmark"></i> Tidak Hadir
+                    </button>
+                </div>
+                <p id="counterIzinWarning" class="counter-izin-warning hidden" role="alert"></p>
+            </div>
+
+            <div class="waktu-absensi-wrap">
                 <label>Waktu Absensi</label>
                 <div class="waktu-mode-toggle">
                     <button type="button" class="waktu-mode-btn active" id="btnCounterModeOtomatis" onclick="setCounterWaktuMode('otomatis')">
