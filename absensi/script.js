@@ -431,6 +431,7 @@ const JAM_PICKER_ITEM_HEIGHT = 40;
 const MAKS_IZIN_SAKIT = 2;
 let counterStatusTerpilih = "Hadir";
 let counterSiswaAktif = null;
+let counterAlasanTerpilih = "Izin";
 
 function isCatatanIzinSakit(catatan) {
     return /\b(izin|sakit)\b/i.test(String(catatan ?? ""));
@@ -1522,6 +1523,11 @@ async function updateCounter(index, tipe, value) {
         if (statusFinal === "Tidak Hadir" && kuotaIzinSakitHabis(targetSiswa)) {
             statusFinal = "Hadir";
             catatanKetik += ` (otomatis dihitung Hadir: tidak hadir sudah ${MAKS_IZIN_SAKIT}x)`;
+        } else if (statusFinal === "Tidak Hadir") {
+            // Tidak Hadir selalu membawa alasan: Izin atau Sakit.
+            const catatanUser = inputCatatan.trim();
+            const generik = catatanUser === "" || /^izin\s*\/\s*sakit,?\s*tidak hadir$/i.test(catatanUser);
+            catatanKetik = generik ? counterAlasanTerpilih : `${counterAlasanTerpilih} - ${catatanUser}`;
         }
         tipe = statusFinal === "Hadir" ? "hadir" : "tidakHadir";
 
@@ -2346,6 +2352,7 @@ function bukaModalCatatan(judul, statusAwal = "Hadir", siswa = null) {
         resetCounterWaktuInput();
 
         counterSiswaAktif = siswa;
+        setCounterAlasan("Izin");
         setCounterStatus(statusAwal);
 
         modalCatatanResolve = resolve;
@@ -2362,6 +2369,17 @@ function setCounterStatus(status) {
     evaluasiIzinSakitCounter();
 }
 
+// Memilih alasan tidak hadir: Izin atau Sakit.
+function setCounterAlasan(alasan) {
+    counterAlasanTerpilih = alasan === "Sakit" ? "Sakit" : "Izin";
+    $("btnCounterAlasanIzin")?.classList.toggle("active", counterAlasanTerpilih === "Izin");
+    $("btnCounterAlasanSakit")?.classList.toggle("active", counterAlasanTerpilih === "Sakit");
+}
+
+function updateTampilanAlasanCounter() {
+    $("counterAlasanWrap")?.classList.toggle("hidden", counterStatusTerpilih !== "Tidak Hadir");
+}
+
 // Jika catatan izin/sakit dan kuota izin/sakit siswa sudah habis (maks. 2),
 // status dipaksa menjadi Hadir dan teks peringatan ditampilkan.
 function evaluasiIzinSakitCounter() {
@@ -2373,6 +2391,7 @@ function evaluasiIzinSakitCounter() {
     if (!perluPeringatan) {
         warningEl.classList.add("hidden");
         warningEl.textContent = "";
+        updateTampilanAlasanCounter();
         return;
     }
 
@@ -2385,6 +2404,7 @@ function evaluasiIzinSakitCounter() {
     const nama = counterSiswaAktif?.nama || "Siswa ini";
     warningEl.textContent = `Peringatan: ${nama} sudah tidak hadir (izin/sakit) ${MAKS_IZIN_SAKIT}x, batas maksimal. Absensi ini otomatis dihitung Hadir.`;
     warningEl.classList.remove("hidden");
+    updateTampilanAlasanCounter();
 }
 
 function tutupModalCatatan(hasil) {

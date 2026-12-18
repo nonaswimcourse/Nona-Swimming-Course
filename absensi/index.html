@@ -248,6 +248,17 @@
                         <i class="fa fa-circle-xmark"></i> Tidak Hadir
                     </button>
                 </div>
+                <div id="counterAlasanWrap" class="hidden" style="margin-top:10px;">
+                    <label>Alasan Tidak Hadir</label>
+                    <div class="waktu-mode-toggle">
+                        <button type="button" class="waktu-mode-btn active" id="btnCounterAlasanIzin" onclick="setCounterAlasan('Izin')">
+                            <i class="fa fa-envelope"></i> Izin
+                        </button>
+                        <button type="button" class="waktu-mode-btn" id="btnCounterAlasanSakit" onclick="setCounterAlasan('Sakit')">
+                            <i class="fa fa-briefcase-medical"></i> Sakit
+                        </button>
+                    </div>
+                </div>
                 <p id="counterIzinWarning" class="counter-izin-warning hidden" role="alert"></p>
             </div>
 
