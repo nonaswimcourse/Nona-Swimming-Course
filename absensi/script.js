@@ -443,8 +443,9 @@ function hitungIzinSakit(history) {
     ).length;
 }
 
+// Tidak Hadir (izin / sakit) dihitung dari angka counter Tidak Hadir siswa.
 function kuotaIzinSakitHabis(siswa) {
-    return !!siswa && hitungIzinSakit(siswa.riwayatCatatan) >= MAKS_IZIN_SAKIT;
+    return !!siswa && toInt(siswa.tidakHadir) >= MAKS_IZIN_SAKIT;
 }
 
 // Waktu untuk modal update counter (+/- di tabel rekap)
@@ -1518,9 +1519,9 @@ async function updateCounter(index, tipe, value) {
 
         // Status mengikuti pilihan di modal. Kalau izin/sakit sudah mencapai batas, otomatis dihitung Hadir.
         let statusFinal = counterStatusTerpilih === "Tidak Hadir" ? "Tidak Hadir" : "Hadir";
-        if (statusFinal === "Tidak Hadir" && isCatatanIzinSakit(catatanKetik) && kuotaIzinSakitHabis(targetSiswa)) {
+        if (statusFinal === "Tidak Hadir" && kuotaIzinSakitHabis(targetSiswa)) {
             statusFinal = "Hadir";
-            catatanKetik += ` (otomatis dihitung Hadir: izin/sakit sudah ${MAKS_IZIN_SAKIT}x)`;
+            catatanKetik += ` (otomatis dihitung Hadir: tidak hadir sudah ${MAKS_IZIN_SAKIT}x)`;
         }
         tipe = statusFinal === "Hadir" ? "hadir" : "tidakHadir";
 
@@ -2367,8 +2368,7 @@ function evaluasiIzinSakitCounter() {
     const warningEl = $("counterIzinWarning");
     if (!warningEl) return;
 
-    const catatan = modalCatatanControl ? (modalCatatanControl.getValue() || "") : "";
-    const perluPeringatan = isCatatanIzinSakit(catatan) && kuotaIzinSakitHabis(counterSiswaAktif);
+    const perluPeringatan = kuotaIzinSakitHabis(counterSiswaAktif);
 
     if (!perluPeringatan) {
         warningEl.classList.add("hidden");
@@ -2383,7 +2383,7 @@ function evaluasiIzinSakitCounter() {
     }
 
     const nama = counterSiswaAktif?.nama || "Siswa ini";
-    warningEl.textContent = `Peringatan: ${nama} sudah izin/sakit ${MAKS_IZIN_SAKIT}x (batas maksimal). Absensi ini otomatis dihitung Hadir.`;
+    warningEl.textContent = `Peringatan: ${nama} sudah tidak hadir (izin/sakit) ${MAKS_IZIN_SAKIT}x, batas maksimal. Absensi ini otomatis dihitung Hadir.`;
     warningEl.classList.remove("hidden");
 }
 
